@@ -321,3 +321,12 @@ a{color:var(--gold)}
 .admin td:first-child,.admin th:first-child{text-align:left;white-space:nowrap}
 .scrollx{overflow-x:auto}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* Drei Preise */
+.prizes { font-family: var(--disp); font-weight: 900; font-size: 22px; color: var(--gold); margin-top: 4px; letter-spacing: .01em; }
+.ceremony { display: grid; gap: 8px; margin-top: 12px; text-align: left; }
+.cer-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.06); }
+.cer-row.p1 { background: rgba(255,200,80,.16); }
+.cer-row .md { font-size: 28px; } .cer-row .av { font-size: 30px; }
+.cer-row .tx { flex: 1; min-width: 0; } .cer-row .nm { font-weight: 900; font-size: 18px; }
+.cer-row .val { font-family: var(--disp); font-weight: 900; font-size: 22px; color: var(--gold); }
