@@ -128,7 +128,7 @@ window.API = (() => {
       document.head.appendChild(s);
     });
     const load = () => JSON.parse(localStorage.getItem(KEY) || "null") || {
-      users: [], opens: {}, solves: {}, works: [], hearts: [], bonus: [], settings: { family_code: "demo", voucher_text: "Gutschein über 30 € (Demo)", voucher_value: "30 €" }, me: null,
+      users: [], opens: {}, solves: {}, works: [], hearts: [], bonus: [], settings: { family_code: "demo", voucher_text: "Gutschein über 30 € (Demo)", voucher_value: "30 €", voucher_text_2: "Gutschein über 20 € (Demo)", voucher_value_2: "20 €", voucher_text_3: "Gutschein über 10 € (Demo)", voucher_value_3: "10 €" }, me: null,
     };
     let db = load();
     const save = () => localStorage.setItem(KEY, JSON.stringify(db));
@@ -289,9 +289,18 @@ window.API = (() => {
       async finalState() {
         await ready;
         const fin = new Date(content.final_at), done = now() >= fin;
-        let winners = null, me_winner = false;
-        if (done) { const b = board(), top = b[0]?.points; winners = b.filter(x => x.points === top); me_winner = winners.some(w => w.id === db.me); }
-        return { final_at: content.final_at, done, winners, me_winner, voucher: me_winner ? db.settings.voucher_text : null, voucher_value: db.settings.voucher_value };
+        const st = db.settings, sx = (n) => (n === 1 ? "" : "_" + n);
+        const prizes = [1, 2, 3].map(n => ({ place: n, value: st["voucher_value" + sx(n)] })).filter(p => (p.value || "").trim());
+        let podium = null, mine = null;
+        if (done) {
+          const b = board();
+          podium = b.map(x => ({ ...x, place: b.filter(y => y.points > x.points).length + 1 }))
+            .map(x => ({ ...x, value: prizes.find(p => p.place === x.place)?.value })).filter(x => x.value);
+          mine = podium.find(x => x.id === db.me) || null;
+        }
+        return { final_at: content.final_at, done, prizes, podium, winners: podium && podium.filter(x => x.place === 1),
+          me_place: mine?.place ?? null, me_winner: !!mine, my_value: mine?.value ?? null,
+          voucher: mine ? st["voucher_text" + sx(mine.place)] : null, voucher_value: st.voucher_value };
       },
       admin: {
         async overview() {

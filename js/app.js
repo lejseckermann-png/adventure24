@@ -61,7 +61,7 @@
     app.innerHTML = "";
     const v = h(`<div class="auth">
       <div class="logo big"><b>ADVENT</b>URE<small>Familien-Edition ${ADVENT_CONFIG.YEAR}</small></div>
-      <p class="sub" style="font-size:16px;margin:18px auto 0;max-width:360px">24 Türchen. Rätsel, Spiele, Kreatives. Eine Familie, eine Rangliste, <b style="color:var(--gold)">ein Gutschein</b>.</p>
+      <p class="sub" style="font-size:16px;margin:18px auto 0;max-width:360px">24 Türchen. Rätsel, Spiele, Kreatives. Eine Familie, eine Rangliste, <b style="color:var(--gold)">drei Gutscheine</b>.</p>
       <div class="panel">
         <div class="seg"><button data-m="reg">Neu dabei</button><button data-m="log">Anmelden</button></div>
         <form autocomplete="on"></form>
@@ -141,7 +141,7 @@
     myPoints(top);
     const t = now();
     const next = S.doors.filter(d => new Date(d.open_at) > t).sort((a, b) => new Date(a.open_at) - new Date(b.open_at))[0];
-    const rank = S.board.findIndex(b => b.id === S.me.id) + 1;
+    const rank = placeOf(S.me.id);
     const solved = S.doors.filter(d => d.solved).length;
     const letters = S.doors.filter(d => d.day < 24).map(d => d.letter);
 
@@ -155,11 +155,11 @@
         <div class="sub">${next ? `${fmtDay(next.open_at)}, ${fmtTime(next.open_at)} Uhr` : S.final?.done ? "Danke fürs Mitmachen! 🎄" : `${fmtDay(S.final.final_at)}, ${fmtTime(S.final.final_at)} Uhr`}</div>
         <div class="letters" title="Goldene Buchstaben fürs Finale">${letters.map(l => `<i class="${l ? "got" : ""}">${l || ""}</i>`).join("")}</div>
       </div>
-      <div class="panel ${rank === 1 ? "prize" : ""}">
+      <div class="panel ${rank && rank <= 3 ? "prize" : ""}">
         ${S.me.is_player ? `<div class="rankbox"><div class="place ${rank === 1 ? "p1" : ""}">${rank ? rank + "." : "–"}</div>
           <div><div class="kicker">Dein Platz</div><div class="sub"><b style="color:#fff">${solved}</b> von 24 gelöst · ${S.board.length} in der Familie</div></div></div>`
         : `<div class="kicker">Spielleitung</div><div class="sub" style="margin-top:6px">Du spielst außer Konkurrenz und kannst jedes Türchen vorab testen.</div>`}
-        <div class="row spread" style="margin-top:14px"><div><div class="kicker">Hauptpreis</div><div class="sub">für Platz 1 am 24.12.</div></div><div class="big" style="font-family:var(--disp);font-weight:900;font-size:30px;color:var(--gold)">🎁 ${esc(S.final?.voucher_value || "30 €")}</div></div>
+        <div style="margin-top:14px"><div class="kicker">Preise am 24.12.</div><div class="prizes">${prizeLine()}</div></div>
       </div></section>`);
     body.appendChild(hero);
     const cd = hero.querySelector("#cd");
@@ -205,16 +205,21 @@
     body.appendChild(h(`<p class="foot">Gemacht mit ❤️ für unsere Familie · ${ADVENT_CONFIG.YEAR}</p>`));
   }
 
+  const MEDAL = { 1: "🥇", 2: "🥈", 3: "🥉" };
+  const prizeList = () => (S.final?.prizes?.length ? S.final.prizes : [{ place: 1, value: S.final?.voucher_value || "30 €" }]);
+  const prizeLine = () => prizeList().map(p => `${MEDAL[p.place]} ${esc(p.value)}`).join(" · ");
+  const placeOf = (id) => { const me = S.board.find(b => b.id === id); return me ? S.board.filter(b => b.points > me.points).length + 1 : 0; };
+
   function ceremony() {
-    const f = S.final, w = f.winners || [];
+    const f = S.final, pod = f.podium || (f.winners || []).map(w => ({ ...w, place: 1, value: f.voucher_value }));
     const el = h(`<section class="panel prize" style="margin-bottom:18px;text-align:center">
       <div class="kicker">Siegerehrung</div>
-      <div style="font-size:56px;margin:6px 0">${w.map(x => x.avatar).join(" ")}</div>
-      <div class="count" style="font-size:30px">${w.map(x => esc(x.name)).join(" & ")}</div>
-      <div class="sub">${w.length > 1 ? "teilen sich" : "holt sich"} mit ${w[0]?.points ?? 0} Punkten den Hauptpreis! 🏆</div>
-      ${f.me_winner ? `<div class="voucher" style="margin-top:18px"><div class="kicker" style="color:#5a3300">Dein Gewinn</div><div class="v">${esc(f.voucher_value || "30 €")}</div><p style="font-weight:800;margin:10px 0 0;position:relative;z-index:1">${esc(f.voucher || "")}</p></div>` : ""}
+      <div class="ceremony">${pod.map(x => `<div class="cer-row p${x.place}"><span class="md">${MEDAL[x.place]}</span><span class="av">${x.avatar}</span>
+        <div class="tx"><div class="nm">${esc(x.name)}</div><div class="sub">${x.points} Punkte</div></div><span class="val">${esc(x.value || "")}</span></div>`).join("")}</div>
+      ${pod.length ? "" : `<div class="sub">Diesmal gab es keine Gewinner.</div>`}
+      ${f.me_winner ? `<div class="voucher" style="margin-top:18px"><div class="kicker" style="color:#5a3300">Dein Gewinn · Platz ${f.me_place || 1}</div><div class="v">${esc(f.my_value || f.voucher_value || "")}</div><p style="font-weight:800;margin:10px 0 0;position:relative;z-index:1">${esc(f.voucher || "")}</p></div>` : ""}
     </section>`);
-    if (f.me_winner && !sessionStorage.getItem("cel")) { sessionStorage.setItem("cel", 1); setTimeout(() => { confetti(260); tone(523, 200); setTimeout(() => tone(659, 200), 200); setTimeout(() => tone(784, 400), 400); }, 400); }
+    if (f.me_winner && !sessionStorage.getItem("cel")) { sessionStorage.setItem("cel", 1); const big = (f.me_place || 1) === 1; setTimeout(() => { confetti(big ? 260 : 160); tone(523, 200); setTimeout(() => tone(659, 200), 200); setTimeout(() => tone(784, 400), 400); }, 400); }
     return el;
   }
 
@@ -320,7 +325,7 @@
         <div><span>⏰</span><div>Verpasste Türchen kannst du <b>nachholen</b>, dann ohne Bonus.</div></div>
         <div><span>❤️</span><div>Bei Kreativ-Türchen gibt's <b>10 Punkte pro Herz</b> aus der Familie.</div></div>
         <div><span>🔤</span><div>Jedes gelöste Türchen verrät einen <b>goldenen Buchstaben</b>. Du brauchst sie für das Finale.</div></div>
-        <div><span>🏆</span><div>Tür 24 zählt <b>doppelt</b>. Wer am <b>24.12. um 18 Uhr</b> vorne liegt, gewinnt den <b>${esc(S.final?.voucher_value || "30 €")}-Gutschein</b>.</div></div>
+        <div><span>🏆</span><div>Tür 24 zählt <b>doppelt</b>. Am <b>24.12. um 18 Uhr</b> gewinnen die besten drei: <b>${prizeLine()}</b>. Bei Gleichstand bekommen alle den höheren Preis.</div></div>
       </div><div class="actions"><button class="btn wide" onclick="this.closest('.sheet').previousSibling.click()">Alles klar!</button></div>`);
   }
 
@@ -346,9 +351,9 @@
       myPoints(top);
       const B = S.board, el = body.querySelector("#bd");
       const pod = [B[1], B[0], B[2]];
-      el.innerHTML = `${S.final?.done ? "" : `<div class="panel prize" style="margin-bottom:14px"><div class="row spread"><div><div class="kicker">Es geht um</div><div class="sub">Stand ${fmtDay(S.final.final_at)}, ${fmtTime(S.final.final_at)} Uhr gewinnt</div></div><div style="font-family:var(--disp);font-weight:900;font-size:28px;color:var(--gold)">🎁 ${esc(S.final.voucher_value || "30 €")}</div></div></div>`}
-        <div class="podium">${pod.map((x, i) => x ? `<div class="pod p${[2, 1, 3][i]}">${i === 1 ? `<span class="crown">👑</span>` : ""}<div class="ava ${i === 1 ? "xl" : "l"}">${x.avatar}</div><div class="nm">${esc(x.name)}</div><div class="pp">${x.points} Pkt</div><div class="blk">${[2, 1, 3][i]}</div></div>` : `<div></div>`).join("")}</div>
-        <div class="list">${B.map((x, i) => `<div class="li ${x.id === S.me.id ? "me" : ""}"><span class="pl">${i + 1}</span><span class="ava">${x.avatar}</span><div><div class="nm">${esc(x.name)}${x.today ? `<span class="dot" title="Heute schon gelöst"></span>` : ""}</div><div class="st">${x.solved} gelöst${x.hearts ? ` · ${x.hearts} ❤️` : ""}</div></div><span class="pp">${x.points}</span></div>`).join("")}</div>
+      el.innerHTML = `${S.final?.done ? "" : `<div class="panel prize" style="margin-bottom:14px"><div class="row spread"><div><div class="kicker">Es geht um</div><div class="sub">Stand ${fmtDay(S.final.final_at)}, ${fmtTime(S.final.final_at)} Uhr gewinnen</div></div></div><div class="prizes" style="margin-top:8px">${prizeLine()}</div></div>`}
+        <div class="podium">${pod.map((x, i) => x ? `<div class="pod p${[2, 1, 3][i]}">${i === 1 ? `<span class="crown">👑</span>` : ""}<div class="ava ${i === 1 ? "xl" : "l"}">${x.avatar}</div><div class="nm">${esc(x.name)}</div><div class="pp">${x.points} Pkt</div><div class="blk">${placeOf(x.id)}</div></div>` : `<div></div>`).join("")}</div>
+        <div class="list">${B.map((x, i) => `<div class="li ${x.id === S.me.id ? "me" : ""}"><span class="pl">${placeOf(x.id)}</span><span class="ava">${x.avatar}</span><div><div class="nm">${esc(x.name)}${x.today ? `<span class="dot" title="Heute schon gelöst"></span>` : ""}</div><div class="st">${x.solved} gelöst${x.hearts ? ` · ${x.hearts} ❤️` : ""}</div></div><span class="pp">${x.points}</span></div>`).join("")}</div>
         ${B.length ? "" : `<p class="sub">Noch niemand dabei.</p>`}
         <p class="sub" style="margin-top:12px">● grüner Punkt = hat das heutige Türchen schon gelöst</p>`;
       body.querySelector("#upd").textContent = "aktualisiert " + new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
@@ -381,8 +386,9 @@
 
         <div class="panel"><div class="kicker" style="margin-bottom:10px">Einstellungen</div>
         <label class="field"><span>Familien-Code</span><input class="inp" data-k="family_code" value="${esc(o.settings?.family_code || "")}"></label>
-        <label class="field"><span>Preis (sieht jeder)</span><input class="inp" data-k="voucher_value" value="${esc(o.settings?.voucher_value || "")}"></label>
-        <label class="field"><span>Gutschein-Text / Code (sieht nur der Gewinner)</span><input class="inp" data-k="voucher_text" value="${esc(o.settings?.voucher_text || "")}"></label>
+        ${[1, 2, 3].map(n => { const sx = n === 1 ? "" : "_" + n; return `
+        <label class="field"><span>${MEDAL[n]} Preis Platz ${n} (sieht jeder)</span><input class="inp" data-k="voucher_value${sx}" value="${esc(o.settings?.["voucher_value" + sx] || "")}"></label>
+        <label class="field"><span>${MEDAL[n]} Gutschein-Text / Code Platz ${n} (sieht nur, wer Platz ${n} holt)</span><input class="inp" data-k="voucher_text${sx}" value="${esc(o.settings?.["voucher_text" + sx] || "")}"></label>`; }).join("")}
         <label class="field"><span>Ende (Siegerehrung)</span><input class="inp" data-k="final_at" value="${esc(o.settings?.final_at || "")}"></label>
         <button class="btn small" id="sv">Speichern</button></div>`;
       el.querySelectorAll("[data-p]").forEach(c => c.onchange = async () => { await API.admin.setPlayer(c.dataset.p, c.checked); toast("Gespeichert"); });
