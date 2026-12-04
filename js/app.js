@@ -197,9 +197,11 @@
         if (!d.opened && !d.solved) { b.classList.add("opening"); tone(520, 120); setTimeout(() => tone(780, 160), 120); setTimeout(() => openDoor(day), 520); }
         else openDoor(day);
       };
+      if (window.WICHTEL && day === todayDay && !preview) b.insertAdjacentHTML("beforeend", d.solved ? WICHTEL.sitter() : WICHTEL.peek());
       cal.appendChild(b);
     });
     body.appendChild(cal);
+    if (window.WICHTEL) body.appendChild(h(WICHTEL.strip()));
     if (API.demo) body.appendChild(h(`<p class="demo-hint">Demo-Modus · <a href="?alle=1">alle Türchen öffnen</a> · <a href="?zeit=2026-12-24">Zeitreise zum 24.</a> · <a href="?zeit=2026-12-27">nach dem Finale</a> · <a href="#" id="dreset">Demo zurücksetzen</a></p>`));
     body.querySelector("#dreset")?.addEventListener("click", (e) => { e.preventDefault(); localStorage.clear(); location.href = location.pathname; });
     body.appendChild(h(`<p class="foot">Gemacht mit ❤️ für unsere Familie · ${ADVENT_CONFIG.YEAR}</p>`));
@@ -213,6 +215,7 @@
   function ceremony() {
     const f = S.final, pod = f.podium || (f.winners || []).map(w => ({ ...w, place: 1, value: f.voucher_value }));
     const el = h(`<section class="panel prize" style="margin-bottom:18px;text-align:center">
+      ${window.WICHTEL ? WICHTEL.cheer() : ""}
       <div class="kicker">Siegerehrung</div>
       <div class="ceremony">${pod.map(x => `<div class="cer-row p${x.place}"><span class="md">${MEDAL[x.place]}</span><span class="av">${x.avatar}</span>
         <div class="tx"><div class="nm">${esc(x.name)}</div><div class="sub">${x.points} Punkte</div></div><span class="val">${esc(x.value || "")}</span></div>`).join("")}</div>
@@ -269,6 +272,7 @@
         d.hints ? ["Tipp benutzt", "−" + 20 * d.hints, 1] : null, d.wrong ? [`${d.wrong} Fehlversuch${d.wrong > 1 ? "e" : ""}`, "−" + Math.min(30, 5 * d.wrong), 1] : null,
         d.double ? ["Finale ×2", "×2"] : null].filter(Boolean);
       const w = h(`<div class="win">
+        ${fresh && window.WICHTEL ? WICHTEL.cheer() : ""}
         <div class="kicker">${fresh ? "Geschafft!" : "Schon gelöst"}</div>
         <div class="pts">+${res.points}</div>
         ${d.base ? `<div class="breakdown">${rows.map(([a, b, neg]) => `<span>${a}</span><b class="${neg ? "neg" : ""}">${b}</b>`).join("")}${d.secs ? `<span>Zeit</span><b>${Math.floor(d.secs / 60)}:${String(d.secs % 60).padStart(2, "0")} min</b>` : ""}</div>` : ""}
@@ -351,7 +355,7 @@
       myPoints(top);
       const B = S.board, el = body.querySelector("#bd");
       const pod = [B[1], B[0], B[2]];
-      el.innerHTML = `${S.final?.done ? "" : `<div class="panel prize" style="margin-bottom:14px"><div class="row spread"><div><div class="kicker">Es geht um</div><div class="sub">Stand ${fmtDay(S.final.final_at)}, ${fmtTime(S.final.final_at)} Uhr gewinnen</div></div></div><div class="prizes" style="margin-top:8px">${prizeLine()}</div></div>`}
+      el.innerHTML = `${S.final?.done ? "" : `<div class="panel prize wt-host" style="margin-bottom:14px">${window.WICHTEL ? WICHTEL.swing() : ""}<div class="row spread"><div><div class="kicker">Es geht um</div><div class="sub">Stand ${fmtDay(S.final.final_at)}, ${fmtTime(S.final.final_at)} Uhr gewinnen</div></div></div><div class="prizes" style="margin-top:8px">${prizeLine()}</div></div>`}
         <div class="podium">${pod.map((x, i) => x ? `<div class="pod p${[2, 1, 3][i]}">${i === 1 ? `<span class="crown">👑</span>` : ""}<div class="ava ${i === 1 ? "xl" : "l"}">${x.avatar}</div><div class="nm">${esc(x.name)}</div><div class="pp">${x.points} Pkt</div><div class="blk">${placeOf(x.id)}</div></div>` : `<div></div>`).join("")}</div>
         <div class="list">${B.map((x, i) => `<div class="li ${x.id === S.me.id ? "me" : ""}"><span class="pl">${placeOf(x.id)}</span><span class="ava">${x.avatar}</span><div><div class="nm">${esc(x.name)}${x.today ? `<span class="dot" title="Heute schon gelöst"></span>` : ""}</div><div class="st">${x.solved} gelöst${x.hearts ? ` · ${x.hearts} ❤️` : ""}</div></div><span class="pp">${x.points}</span></div>`).join("")}</div>
         ${B.length ? "" : `<p class="sub">Noch niemand dabei.</p>`}
