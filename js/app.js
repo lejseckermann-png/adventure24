@@ -270,7 +270,7 @@
       const d = res.detail || {};
       const rows = [["Grundpunkte", d.base], d.speed ? ["Tempo-Bonus ⚡", "+" + d.speed] : null, d.rank ? ["Unter den Ersten 🥇", "+" + d.rank] : null,
         d.hints ? ["Tipp benutzt", "−" + 20 * d.hints, 1] : null, d.wrong ? [`${d.wrong} Fehlversuch${d.wrong > 1 ? "e" : ""}`, "−" + Math.min(30, 5 * d.wrong), 1] : null,
-        d.double ? ["Finale ×2", "×2"] : null].filter(Boolean);
+        d.double ? ["Finale ×2", "×2"] : null, d.adult ? ["Erwachsenen-Ausgleich", "−" + d.adult, 1] : null].filter(Boolean);
       const w = h(`<div class="win">
         ${fresh && window.WICHTEL ? WICHTEL.cheer() : ""}
         <div class="kicker">${fresh ? "Geschafft!" : "Schon gelöst"}</div>
