@@ -275,7 +275,7 @@
         ${fresh && window.WICHTEL ? WICHTEL.cheer() : ""}
         <div class="kicker">${fresh ? "Geschafft!" : "Schon gelöst"}</div>
         <div class="pts">+${res.points}</div>
-        ${d.base && d.secs ? `<div class="breakdown">${d.secs ? `<span>Zeit</span><b>${Math.floor(d.secs / 60)}:${String(d.secs % 60).padStart(2, "0")} min</b>` : ""}</div>` : ""}
+        ${d.base && (d.speed || d.rank || d.secs) ? `<div class="breakdown">${d.speed ? `<span>Tempo-Bonus ⚡</span><b>+${d.speed}</b>` : ""}${d.rank ? `<span>Unter den Ersten 🥇</span><b>+${d.rank}</b>` : ""}${d.secs ? `<span>Zeit</span><b>${Math.floor(d.secs / 60)}:${String(d.secs % 60).padStart(2, "0")} min</b>` : ""}</div>` : ""}
         ${res.letter ? `<div class="goldletter">${res.letter}</div><p class="sub">Dein goldener Buchstabe für das Finale an Tür 24.</p>` : ""}
       </div>`);
       bd.appendChild(w);
